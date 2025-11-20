@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEP+ | Fitness Tracker</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      width: 90%;
+      max-width: 400px;
+      padding: 25px;
+      text-align: center;
+      overflow: hidden;
+      animation: fadeIn 1s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: #7b4397;
+      margin-bottom: 10px;
+    }
+
+    .steps {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #7b4397;
+    }
+
+    .date {
+      color: #777;
+      font-size: 0.9rem;
+      margin-bottom: 15px;
+    }
+
+    button {
+      background: linear-gradient(90deg, #7b4397, #dc2430);
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 5px;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .chart-container {
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    canvas {
+      width: 100%;
+      height: 200px;
+    }
+
+    .friends-section {
+      margin-top: 15px;
+      background: #f6f6f6;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .link {
+      color: #7b4397;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* PROFILE PAGE */
+    .profile {
+      display: none;
+      text-align: center;
+    }
+
+    .profile img {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 10px;
+      border: 3px solid #7b4397;
+    }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN / SIGNUP -->
+  <div class="container" id="auth-container">
+    <h1>STEP+</h1>
+    <div id="login-form">
+      <input type="text" id="login-email" placeholder="Email" /><br>
+      <input type="password" id="login-password" placeholder="Password" /><br>
+      <button onclick="login()">Login</button>
+      <p>Don’t have an account? <span class="link" onclick="showSignup()">Sign up</span></p>
+    </div>
+
+    <div id="signup-form" style="display:none;">
+      <input type="text" id="signup-email" placeholder="Email" /><br>
+      <input type="password" id="signup-password" placeholder="Password" /><br>
+      <input type="text" id="signup-name" placeholder="Full Name" /><br>
+      <button onclick="signup()">Sign Up</button>
+      <p>Already have an account? <span class="link" onclick="showLogin()">Login</span></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="container" id="app-container" style="display:none;">
+    <h1>STEP+ Tracker</h1>
+    <div class="date" id="date"></div>
+    <div class="steps" id="steps">0</div>
+    <p>Steps today</p>
+    <div class="nav-buttons">
+      <button onclick="resetSteps()">Reset Steps</button>
+      <button onclick="inviteFriend()">Invite Friend</button>
+      <button onclick="openProfile()">Profile</button>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="stepsChart"></canvas>
+    </div>
+
+    <div class="friends-section">
+      <h3>Friends</h3>
+      <ul id="friends-list"></ul>
+    </div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div class="container profile" id="profile-container">
+    <h1>Your Profile</h1>
+    <img id="profile-pic" src="" alt="Profile Picture" />
+    <input type="file" id="profile-upload" accept="image/*" style="display:none" />
+    <p><b>Name:</b> <span id="profile-name"></span></p>
+    <p><b>Email:</b> <span id="profile-email"></span></p>
+    <p><b>Total Steps:</b> <span id="total-steps"></span></p>
+    <p><b>Account Created:</b> <span id="account-date"></span></p>
+    <div class="nav-buttons">
+      <button onclick="changePhoto()">Change Photo</button>
+      <button onclick="goBack()">Back</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ==== LOGIN & SIGNUP ====
+    function showSignup() {
+      document.getElementById('login-form').style.display = 'none';
+      document.getElementById('signup-form').style.display = 'block';
+    }
+
+    function showLogin() {
+      document.getElementById('signup-form').style.display = 'none';
+      document.getElementById('login-form').style.display = 'block';
+    }
+
+    function signup() {
+      const email = document.getElementById('signup-email').value;
+      const password = document.getElementById('signup-password').value;
+      const name = document.getElementById('signup-name').value;
+      if(email && password && name) {
+        const user = {
+          email,
+          password,
+          name,
+          steps: {},
+          friends: [],
+          profilePic: '',
+          createdAt: new Date().toDateString()
+        };
+        localStorage.setItem('user', JSON.stringify(user));
+        alert("Signup successful! Please login.");
+        showLogin();
+      } else alert("Please fill all fields.");
+    }
+
+    function login() {
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      const user = JSON.parse(localStorage.getItem('user'));
+      if(user && user.email === email && user.password === password) {
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+        loadApp();
+      } else alert("Invalid credentials.");
+    }
+
+    function logout() {
+      location.reload();
+    }
+
+    // ==== STEP TRACKER ====
+    let steps = 0;
+    let lastDate = new Date().toDateString();
+
+    function loadApp() {
+      document.getElementById('date').textContent = new Date().toDateString();
+      loadSteps();
+      startMotionTracking();
+      renderChart();
+      renderFriends();
+    }
+
+    function loadSteps() {
+      const today = new Date().toDateString();
+      const data = JSON.parse(localStorage.getItem('user'));
+      if (!data.steps[today]) data.steps[today] = 0;
+      steps = data.steps[today];
+      document.getElementById('steps').textContent = steps;
+      localStorage.setItem('user', JSON.stringify(data));
+    }
+
+    function resetSteps() {
+      const data = JSON.parse(localStorage.getItem('user'));
+      const today = new Date().toDateString();
+      data.steps[today] = 0;
+      localStorage.setItem('user', JSON.stringify(data));
+      document.getElementById('steps').textContent = 0;
+    }
+
+    function startMotionTracking() {
+      if (window.DeviceMotionEvent) {
+        let lastAcc = { x: 0, y: 0, z: 0 };
+        window.addEventListener('devicemotion', (event) => {
+          const acc = event.accelerationIncludingGravity;
+          const delta = Math.abs(acc.x - lastAcc.x + acc.y - lastAcc.y + acc.z - lastAcc.z);
+          if (delta > 12) addStep();
+          lastAcc = acc;
+        });
+      } else alert("Motion sensor not supported on this device.");
+    }
+
+    function addStep() {
+      const today = new Date().toDateString();
+      const data = JSON.parse(localStorage.getItem('user'));
+      data.steps[today] = (data.steps[today] || 0) + 1;
+      localStorage.setItem('user', JSON.stringify(data));
+      steps = data.steps[today];
+      document.getElementById('steps').textContent = steps;
+      renderChart();
+    }
+
+    // ==== CHART ====
+    function renderChart() {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const labels = Object.keys(user.steps);
+      const values = Object.values(user.steps);
+      const ctx = document.getElementById('stepsChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Steps',
+            data: values,
+            borderWidth: 1,
+            backgroundColor: 'rgba(123,67,151,0.6)'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // ==== FRIENDS ====
+    function inviteFriend() {
+      const friend = prompt("Enter your friend's name to invite:");
+      if (friend) {
+        const user = JSON.parse(localStorage.getItem('user'));
+        user.friends.push(friend);
+        localStorage.setItem('user', JSON.stringify(user));
+        renderFriends();
+      }
+    }
+
+    function renderFriends() {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const list = document.getElementById('friends-list');
+      list.innerHTML = '';
+      user.friends.forEach(f => {
+        const li = document.createElement('li');
+        li.textContent = f;
+        list.appendChild(li);
+      });
+    }
+
+    // ==== PROFILE PAGE ====
+    function openProfile() {
+      document.getElementById('app-container').style.display = 'none';
+      document.getElementById('profile-container').style.display = 'block';
+      const user = JSON.parse(localStorage.getItem('user'));
+      document.getElementById('profile-name').textContent = user.name;
+      document.getElementById('profile-email').textContent = user.email;
+      document.getElementById('account-date').textContent = user.createdAt;
+      const total = Object.values(user.steps).reduce((a,b)=>a+b,0);
+      document.getElementById('total-steps').textContent = total;
+      if(user.profilePic) {
+        document.getElementById('profile-pic').src = user.profilePic;
+      } else {
+        document.getElementById('profile-pic').src = 'https://via.placeholder.com/100';
+      }
+    }
+
+    function changePhoto() {
+      document.getElementById('profile-upload').click();
+      document.getElementById('profile-upload').onchange = (e) => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function() {
+          const user = JSON.parse(localStorage.getItem('user'));
+          user.profilePic = reader.result;
+          localStorage.setItem('user', JSON.stringify(user));
+          document.getElementById('profile-pic').src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      };
+    }
+
+    function goBack() {
+      document.getElementById('profile-container').style.display = 'none';
+      document.getElementById('app-container').style.display = 'block';
+    }
+
+    // ==== AUTO RESET DAILY ====
+    setInterval(() => {
+      const today = new Date().toDateString();
+      if (today !== lastDate) {
+        resetSteps();
+        lastDate = today;
+      }
+    }, 60000);
+  </script>
+</body>
+</html>
+
+      
